@@ -22,6 +22,8 @@ dataset files, historical audit records, and intermediate checkpoints are
 not distributed. Exact training replay was not verified. See the
 [input contract](source-release-inputs.md) for details.
 
-The app's source offer points to the versioned `v1.1.0` archive. Set **Minimum
+The app's source offer points to the versioned `v1.2.0` archive. Set **Minimum
 pattern score** before selecting **Analyze photo**. Higher values allow more
 results to show **Unsure**; this does not prove a pattern is outside the database.
+
+Uploads up to 24 megapixels and 12,288 pixels per side are accepted within the 8 MiB file limit. Large photos are resized for analysis; their coordinates refer to the resized photo.

@@ -19,6 +19,9 @@ from garment_app.predict import validate_min_pattern_score
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 LIMITS: Final = WebConfig()
+MAX_SOURCE_PIXELS: Final = 24_000_000
+MAX_SOURCE_DIMENSION: Final = 12288
+UPLOAD_DECODE_LOCK: Final = Lock()
 OVERLAY_INK: Final = "black"
 OVERLAY_PAPER: Final = "white"
 OVERLAY_STROKE: Final = 3
@@ -45,21 +48,37 @@ class Artifacts:
 
 
 def decode_upload(raw: bytes) -> Image.Image:
-    """Mirror web.py native decode without creating its retained feedback state."""
+    """Return bounded native-orientation RGB pixels without upload metadata."""
+    image, _ = decode_upload_with_size(raw)
+    return image
+
+
+def decode_upload_with_size(raw: bytes) -> tuple[Image.Image, tuple[int, int]]:
+    """Bound source dimensions before decoding, then shrink before RGB conversion."""
     if not 0 < len(raw) <= LIMITS.max_upload:
         raise APIError(413, "Choose a nonempty image no larger than 8 MiB.")
+    if not UPLOAD_DECODE_LOCK.acquire(blocking=False):
+        raise APIError(503, "Another photo is being decoded. Retry when it finishes.")
     try:
         # Keep Pillow's decoder: Ultralytics later patches Image.open globally.
         with native_image_open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as source:
             width, height = source.size
-            if max(width, height) > LIMITS.max_dimension or width * height > LIMITS.max_pixels:
-                raise APIError(413, "Image exceeds 8 million pixels or 8192 pixels per side.")
+            source_size = source.size
+            if max(width, height) > MAX_SOURCE_DIMENSION or width * height > MAX_SOURCE_PIXELS:
+                raise APIError(413, "Image exceeds 24 million pixels or 12288 pixels per side.")
             if getattr(source, "n_frames", 1) != 1:
                 raise APIError(400, "Choose a still image; animated images are unsupported.")
+            scale = min(1.0, math.sqrt(LIMITS.max_pixels / (width * height)),
+                        LIMITS.max_dimension / max(width, height))
+            if scale < 1:
+                target = (max(1, int(width * scale)), max(1, int(height * scale)))
+                source.thumbnail(target, Image.Resampling.LANCZOS)
             with source.convert("RGB") as rgb:
-                return Image.frombytes("RGB", source.size, rgb.tobytes())
+                return Image.frombytes("RGB", source.size, rgb.tobytes()), source_size
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise APIError(400, "Cannot decode this image. Choose a valid JPEG, PNG or still WebP.") from error
+    finally:
+        UPLOAD_DECODE_LOCK.release()
 
 
 class ScorePredictor(Protocol):
@@ -92,6 +111,7 @@ class Inspection:
     pixels: bytes
     size: tuple[int, int]
     detections: tuple[Detection, ...]
+    source_size: tuple[int, int] | None = None
 
 
 def native_crop(image: Image.Image, detection: Detection) -> Image.Image:
