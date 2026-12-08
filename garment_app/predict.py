@@ -32,6 +32,11 @@ NOTICE: Final = (
 )
 
 
+def validate_min_pattern_score(min_pattern_score: float) -> None:
+    if not math.isfinite(min_pattern_score) or not 0 <= min_pattern_score <= 1:
+        raise PatternError("min_pattern_score must be finite and in [0, 1]")
+
+
 class Detector(Protocol):
     predictor: BasePredictor | None
 
@@ -45,8 +50,13 @@ class Predictor:
     detector: Detector
     classifier: Classifier
 
-    def __call__(self, image: Image.Image) -> tuple[Detection, ...]:
-        """Use native metadata-free RGB; preserve detector XYXY for crop and display."""
+    def __call__(self, image: Image.Image, *, min_pattern_score: float = 0.0) -> tuple[Detection, ...]:
+        """Apply an additional confidence floor for both ResNet and DINOv2.
+
+        Existing classifier abstentions remain final; scores are not calibrated.
+        Preserve native metadata-free RGB and detector XYXY for crop and display.
+        """
+        validate_min_pattern_score(min_pattern_score)
         from ultralytics.engine.results import Results
 
         if image.mode != "RGB" or image.getexif():
@@ -72,7 +82,14 @@ class Predictor:
                     and category.is_integer() and 0 <= category < len(ITEM_NAMES)):
                 raise PatternError("Detector returned invalid native XYXY or category")
             with image.crop((math.floor(x1), math.floor(y1), math.ceil(x2), math.ceil(y2))) as crop:
-                pattern = self.classifier.predict(crop)["label"]
+                prediction = self.classifier.predict(crop)
+                pattern = prediction["label"]
+                if min_pattern_score > 0 and pattern is not None:
+                    confidence = prediction["confidence"]
+                    if not isinstance(confidence, (int, float)):
+                        raise PatternError("Classifier confidence must be numeric")
+                    if confidence < min_pattern_score:
+                        pattern = None
             explanation = NOTICE
             if pattern is None:
                 explanation += (" Pattern unsure: acceptance policy not met; low evidence "

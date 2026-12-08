@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
-from typing import Final
+from typing import Final, Protocol
 
 from PIL import Image, ImageDraw
 
 from garment_app.web import APIError, Detection, WebConfig, native_image_open
 from garment_app.dinov2_policy import DinoPolicy
+from garment_app.predict import validate_min_pattern_score
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 LIMITS: Final = WebConfig()
@@ -61,17 +62,24 @@ def decode_upload(raw: bytes) -> Image.Image:
         raise APIError(400, "Cannot decode this image. Choose a valid JPEG, PNG or still WebP.") from error
 
 
+class ScorePredictor(Protocol):
+    def __call__(self, image: Image.Image, *, min_pattern_score: float = 0.0) -> Sequence[Detection]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class SharedPredictor:
     """Own the mutable model lock; never store inputs or outputs on this resource."""
 
-    predict: Callable[[Image.Image], Sequence[Detection]]
+    predict: ScorePredictor
     lock: Lock = field(default_factory=Lock)
 
-    def __call__(self, image: Image.Image) -> tuple[Detection, ...]:
+    def __call__(self, image: Image.Image, *, min_pattern_score: float = 0.0) -> tuple[Detection, ...]:
+        validate_min_pattern_score(min_pattern_score)
         if not self.lock.acquire(blocking=False):
             raise APIError(503, "Another photo is being analyzed. Retry when it finishes.")
         try:
+            if min_pattern_score > 0:
+                return tuple(self.predict(image, min_pattern_score=min_pattern_score))
             return tuple(self.predict(image))
         finally:
             self.lock.release()

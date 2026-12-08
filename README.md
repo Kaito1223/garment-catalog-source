@@ -22,4 +22,6 @@ dataset files, historical audit records, and intermediate checkpoints are
 not distributed. Exact training replay was not verified. See the
 [input contract](source-release-inputs.md) for details.
 
-The app's source offer points to the versioned `v1.0.0` archive.
+The app's source offer points to the versioned `v1.1.0` archive. Set **Minimum
+pattern score** before selecting **Analyze photo**. Higher values allow more
+results to show **Unsure**; this does not prove a pattern is outside the database.
