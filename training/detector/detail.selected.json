@@ -1,0 +1,30 @@
+{
+  "modified": "2026-12-08: selected historical settings; local paths and receipts excluded",
+  "stage": "detail",
+  "initializer_input": "user-supplied preceding iteration best.pt; fresh optimizer",
+  "training": {
+    "epochs": 30, "imgsz": 512, "batch": 8, "workers": 0,
+    "device": "0", "name": "fit", "exist_ok": false,
+    "seed": 42, "deterministic": true, "amp": false, "val": true,
+    "plots": false, "cache": false, "save": true, "pretrained": true,
+    "optimizer": "SGD", "lr0": 0.002, "lrf": 0.1,
+    "warmup_epochs": 0.0, "nbs": 64, "momentum": 0.937,
+    "weight_decay": 0.0005, "mosaic": 0.0, "mixup": 0.0,
+    "copy_paste": 0.0, "close_mosaic": 0, "resume": false,
+    "patience": 100, "fraction": 1.0
+  },
+  "resolved_training_selection": {
+    "warmup_momentum": 0.8, "warmup_bias_lr": 0.1,
+    "box": 7.5, "cls": 0.5, "dfl": 1.5,
+    "hsv_h": 0.015, "hsv_s": 0.7, "hsv_v": 0.4,
+    "degrees": 0.0, "translate": 0.1, "scale": 0.5,
+    "shear": 0.0, "perspective": 0.0, "flipud": 0.0, "fliplr": 0.5,
+    "bgr": 0.0, "cutmix": 0.0,
+    "single_cls": false, "rect": false, "cos_lr": false,
+    "multi_scale": 0.0, "freeze": null, "save_period": -1
+  },
+  "budget_seconds": 1800,
+  "reported_completed_epochs": 15,
+  "stop": "on_fit_epoch_end, after complete train/validation epoch: elapsed + epoch duration * 1.10 > budget; repeated final best validation callback ignored",
+  "selection": "Validation-selected fit/weights/best.pt is the deployed detector; 30 is the planned cap."
+}

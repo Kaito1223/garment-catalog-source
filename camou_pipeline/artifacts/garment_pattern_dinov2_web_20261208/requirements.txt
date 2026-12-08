@@ -1,0 +1,7 @@
+torch==2.5.1+cu118
+torchvision==0.20.1+cu118
+transformers==4.44.2
+Pillow==13.0.0
+pydantic==2.11.7
+safetensors==0.4.5
+numpy==2.0.0

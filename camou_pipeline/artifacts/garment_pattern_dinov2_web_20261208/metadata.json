@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "architecture": "dinov2-small-two-view-three-block-refit",
+  "labels": [
+    "berezka",
+    "ttsko",
+    "vsr93",
+    "vsr98",
+    "emr"
+  ],
+  "epochs": 12,
+  "rows_per_epoch": 1611,
+  "seed": 42,
+  "decision": "five_way_argmax_no_abstention",
+  "acceptance_policy": "external_application_policy_not_validated_here",
+  "official_revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+  "official_weights_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+  "dependencies": {
+    "torch": "2.5.1+cu118",
+    "torchvision": "0.20.1+cu118",
+    "transformers": "4.44.2",
+    "Pillow": "13.0.0",
+    "pydantic": "2.11.7",
+    "safetensors": "0.4.5",
+    "numpy": "2.0.0"
+  },
+  "files": {
+    "config.json": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+    "model.pt": "a54f4efa1909c7bc6cf06dd62d6729402aa293f05f61bb68474e4091192951df",
+    "inference.py": "35ed68e60937a310339f27e637a20b3555d5d6b1980e540ea5cc6e65a1ebe772",
+    "requirements.txt": "fc1733ab76dfcaa760c61b7160e9ff89d07701e8136229d91bf2292cdfe859d5"
+  },
+  "preprocessing": {
+    "input": "native RGB, no EXIF transpose",
+    "views": "whole then int(.2*w,.2*h,.8*w,.8*h) center",
+    "resize": "ImageOps.pad224 bicubic black centered",
+    "normalization": "RGB/255; mean .485,.456,.406; std .229,.224,.225",
+    "features": "whole CLS,whole patchmean,center CLS,center patchmean;1536",
+    "training_cache": "block9 input FP16; tail FP32; native serving FP32"
+  },
+  "module_mapping": {
+    "blocks.0": "encoder.layer.9",
+    "blocks.1": "encoder.layer.10",
+    "blocks.2": "encoder.layer.11",
+    "norm": "layernorm",
+    "head": "head"
+  }
+}

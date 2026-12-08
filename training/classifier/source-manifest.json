@@ -1,0 +1,110 @@
+{
+  "staged_date": "2026-12-08",
+  "scope": "textile catalog stills only",
+  "files": [
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_web_20261208/refit.py",
+      "sha256": "53280cd7e859e1461a5204aac7da96040d628cf3da8be96fb4a38cebc0340c8c",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_web_20261208/inference.py",
+      "sha256": "35ed68e60937a310339f27e637a20b3555d5d6b1980e540ea5cc6e65a1ebe772",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_web_20261208/config.json",
+      "sha256": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_web_20261208/requirements.txt",
+      "sha256": "fc1733ab76dfcaa760c61b7160e9ff89d07701e8136229d91bf2292cdfe859d5",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_deeper_encoder_20261208/prepare.py",
+      "sha256": "9a25f91329266bf7422108fa3d316b3fd20506fccbe57776d2d7bc55b2ce96af",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_deeper_encoder_20261208/train.py",
+      "sha256": "08e0dda2d6d2538d99d199047fe37407475b5e40b965c6acc4d68b6454fbd010",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_grouped_cv_20261208/runner.py",
+      "sha256": "3fe5a05c376c45a877a2e46140f55160d3b7a52599608bbe28c51bc686208e86",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/artifacts/garment_pattern_dinov2_grouped_cv_20261208/tail.py",
+      "sha256": "3e6eb33484f806e4070aaa76872d59c5b1beadbf039fdb88418eb4c3d6bf1d38",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/fit_pattern.py",
+      "sha256": "08dbfe6685f52eb855dc0c16587314b9b16863235af9d3e060df41a664786a82",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/fit_pattern_balanced.py",
+      "sha256": "b46a488cf16a45db881f92a38840b914feada5641ce6afdc1cd0fd1601f7d534",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/fit_pattern_cli.py",
+      "sha256": "2b3a81609841d7b25785632470cca56728012d4d3e054650e4b443cf3acc19ed",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/export_dataset.py",
+      "sha256": "965aa9baa32abc12d12578f99808ddb7d26da46e70473993c7455fb5a178bdb7",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/pattern_feedback.py",
+      "sha256": "30e3dcf6153067ca961d355409483d0063f4922567dc5b2a597899e312faf94c",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/garment_app/review_feedback.py",
+      "sha256": "7489807365ce211f0d5906199015a25cd6c433d6d3080023e53994878096b673",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/src/camou_pipeline/__init__.py",
+      "sha256": "a63832ccef9e46b43287d3185f57885be2a287ba21dd6150d625fdb7635d37bf",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/src/camou_pipeline/data.py",
+      "sha256": "af979be6e71209942001729b9a6ad7c94496e2b20f94904c037d4e7ed7b25d34",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/src/camou_pipeline/schema.py",
+      "sha256": "f3b4a8219d18826f1e1ffc2e87334d79f72a9374d8f3e8f2ddb33d9c86ac617e",
+      "modifications": "none; byte-for-byte retained source"
+    },
+    {
+      "path": "historical/camou_pipeline/src/camou_pipeline/splitting.py",
+      "sha256": "37c6866a4e8e2a2dd9a6235e9506e07f2dd48fd6f1a3f59c673ff83a76ce7781",
+      "modifications": "none; byte-for-byte retained source"
+    }
+  ],
+  "final_refit_prior_source_evidence": {
+    "prepare.py": {
+      "retained_sha256": "9a25f91329266bf7422108fa3d316b3fd20506fccbe57776d2d7bc55b2ce96af",
+      "recorded_prior_sha256": "9a25f91329266bf7422108fa3d316b3fd20506fccbe57776d2d7bc55b2ce96af",
+      "matches_recorded_prior": true
+    },
+    "train.py": {
+      "retained_sha256": "08e0dda2d6d2538d99d199047fe37407475b5e40b965c6acc4d68b6454fbd010",
+      "recorded_prior_sha256": "08e0dda2d6d2538d99d199047fe37407475b5e40b965c6acc4d68b6454fbd010",
+      "matches_recorded_prior": true
+    }
+  },
+  "executed_refit_source": "unavailable; retained refit.py is post-run",
+  "private_receipts_copied": false
+}
