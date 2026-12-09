@@ -26,7 +26,7 @@ from garment_app.web import APIError, RuntimePattern
 UNSURE_PATTERN = "Unsure"
 SOURCE_OFFER: Final = (
     "[Download the corresponding source (AGPL-3.0)]"
-    "(https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.4.0.zip)"
+    "(https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.4.1.zip)"
 )
 
 
