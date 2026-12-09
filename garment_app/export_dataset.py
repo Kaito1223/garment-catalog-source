@@ -153,7 +153,7 @@ def export_dataset(root: Path, output: Path, seed: int = 42) -> ExportManifest:
                 ExportBox(
                     bbox=annotation.bbox,
                     item_name=ref.category,
-                    camouflage_label=ref.camo if ref.eligible else None,
+                    camouflage_label=ref.pattern_target,
                     camouflage_exclusion=ref.exclusion,
                     evidence=annotation.evidence,
                     confidence=annotation.confidence,

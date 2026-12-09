@@ -72,13 +72,13 @@ class Crop:
 
 
 def select_crops(root: Path, manifest: ExportManifest, split: Split) -> list[Crop]:
-    """Use export eligibility exactly; train null boxes are never returned."""
+    """Use named export targets; unknown labels are validation-only sentinels."""
     return [
         Crop(listed_path(root, row.image), box.bbox,
-             CLASSES.index(box.camouflage_label) if box.camouflage_label is not None else -1)
+             CLASSES.index(box.camouflage_label) if box.camouflage_label in CLASSES else -1)
         for row in manifest.images if row.split == split
         and (split != "train" or row.training_allowed)
-        for box in row.boxes if box.camouflage_label is not None or split == "validation"
+        for box in row.boxes if box.camouflage_label in CLASSES or split == "validation"
     ]
 
 

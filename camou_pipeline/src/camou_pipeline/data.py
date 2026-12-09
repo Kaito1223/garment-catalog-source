@@ -52,14 +52,18 @@ def reference(annotation: Annotation, size: tuple[int, int]) -> Reference:
             Path("annotation"), f"invalid XYXY {annotation.bbox}, size {size}"
         )
     reason = None
-    if annotation.camouflage_label not in CLASSES:
-        reason = "unspecified"
-    elif annotation.confidence == "low":
-        reason = "low_confidence"
-    elif annotation.alternative_label_if_ambiguous in CLASSES and (
-        annotation.alternative_label_if_ambiguous != annotation.camouflage_label
-    ):
-        reason = "known_alternative"
+    match annotation.camouflage_label:
+        case "plain_clothing" | "unspecified" as label:
+            reason = label
+        case label:
+            if annotation.alternative_label_if_ambiguous == "plain_clothing":
+                reason = "plain_clothing_alternative"
+            elif annotation.confidence == "low":
+                reason = "low_confidence"
+            elif annotation.alternative_label_if_ambiguous in CLASSES and (
+                annotation.alternative_label_if_ambiguous != label
+            ):
+                reason = "known_alternative"
     return Reference(
         box=Box(x1=x1, y1=y1, x2=x2, y2=y2),
         category=annotation.item_category,

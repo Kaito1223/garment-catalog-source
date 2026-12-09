@@ -6,7 +6,9 @@ from typing import Final, Literal, NewType
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ImageId = NewType("ImageId", str)
-Camo = Literal["berezka", "ttsko", "vsr93", "vsr98", "emr", "unspecified"]
+PatternLabel = Literal["berezka", "ttsko", "vsr93", "vsr98", "emr"]
+Camo = Literal[PatternLabel, "unspecified"]
+AnnotationLabel = Literal[Camo, "plain_clothing"]
 Split = Literal["train", "validation", "test"]
 Category = Literal[
     "helmet",
@@ -54,10 +56,10 @@ class Annotation(Frozen):
     object_id: int
     bbox: tuple[float, float, float, float]
     item_category: Category
-    camouflage_label: Camo
+    camouflage_label: AnnotationLabel
     confidence: Literal["low", "medium", "high"]
     evidence: str = ""
-    alternative_label_if_ambiguous: Camo = "unspecified"
+    alternative_label_if_ambiguous: AnnotationLabel = "unspecified"
     review_status: str = ""
 
 
@@ -92,9 +94,17 @@ class Manifest(Frozen):
 class Reference(Frozen):
     box: Box
     category: Category
-    camo: Camo
+    camo: AnnotationLabel
     eligible: bool
     exclusion: str | None
+
+    @property
+    def pattern_target(self) -> PatternLabel | None:
+        match self.camo:
+            case "plain_clothing" | "unspecified":
+                return None
+            case label:
+                return label if self.eligible else None
 
 
 class Sample(Frozen):

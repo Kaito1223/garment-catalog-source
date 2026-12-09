@@ -16,6 +16,7 @@ from typing import Final
 from PIL import Image
 
 from camou_pipeline.data import SourceIntegrityError, listed_path
+from garment_app.catalog_export_contract import CatalogImage, CatalogManifest
 from garment_app.export_dataset import ExportImage, ExportManifest
 
 ITEM_NAMES: Final = (
@@ -31,6 +32,7 @@ class DatasetConfig:
     output: Path
     train_limit: int | None = None
     validation_limit: int | None = None
+    verified_export_sha256: str | None = None
 
 
 def artifact_path(root: Path, output: Path) -> Path:
@@ -46,7 +48,7 @@ def artifact_path(root: Path, output: Path) -> Path:
     return output
 
 
-def yolo_rows(image: ExportImage) -> str:
+def yolo_rows(image: ExportImage | CatalogImage) -> str:
     """Convert valid native XYXY boxes; pattern eligibility never filters items."""
     if image.width <= 0 or image.height <= 0:
         raise SourceIntegrityError(Path(image.image), "non-positive image dimensions")
@@ -64,20 +66,11 @@ def yolo_rows(image: ExportImage) -> str:
     return "\n".join(rows) + ("\n" if rows else "")
 
 
-def prepare_dataset(config: DatasetConfig) -> Path:
-    """Materialize train/validation only, with native RGB pixels and no EXIF rotation."""
-    started = perf_counter()
-    root, manifest = config.root.resolve(), config.manifest.resolve()
-    output = artifact_path(root, config.output)
-    raw = manifest.read_bytes()
-    exported = ExportManifest.model_validate_json(raw)
-    if exported.schema_version != "garment_catalog_export_v1":
-        raise SourceIntegrityError(manifest, "unsupported export schema")
+def validate_detector_rows(exported: ExportManifest | CatalogManifest, manifest: Path) -> None:
+    """Check shared detection geometry and split isolation without reading pixels."""
     identities: set[str] = set()
     pixels: set[str] = set()
     groups: dict[str, str] = {}
-    counts = {}
-    selected = []
     for image in exported.images:
         if image.training_allowed != (image.split == "train"):
             raise SourceIntegrityError(manifest, f"training policy mismatch: {image.id}")
@@ -90,6 +83,27 @@ def prepare_dataset(config: DatasetConfig) -> Path:
         if len(image.id) != 64 or any(c not in "0123456789abcdef" for c in image.id):
             raise SourceIntegrityError(manifest, "image ID must be SHA256 hex")
         yolo_rows(image)  # Validate all export geometry before writing; never decode test pixels.
+
+
+def prepare_dataset(config: DatasetConfig) -> Path:
+    """Materialize train/validation only, with native RGB pixels and no EXIF rotation."""
+    started = perf_counter()
+    root, manifest = config.root.resolve(), config.manifest.resolve()
+    output = artifact_path(root, config.output)
+    raw = manifest.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    exported: ExportManifest | CatalogManifest
+    if config.verified_export_sha256 is not None:
+        if digest != config.verified_export_sha256:
+            raise SourceIntegrityError(manifest, "six-label export changed after preflight")
+        exported = CatalogManifest.model_validate_json(raw)
+    else:
+        exported = ExportManifest.model_validate_json(raw)
+        if exported.schema_version != "garment_catalog_export_v1":
+            raise SourceIntegrityError(manifest, "unsupported export schema")
+    validate_detector_rows(exported, manifest)
+    counts = {}
+    selected: list[ExportImage | CatalogImage] = []
     for split, limit in (("train", config.train_limit), ("validation", config.validation_limit),
                          ("test", 0)):
         if limit is not None and limit < 0:
@@ -105,7 +119,7 @@ def prepare_dataset(config: DatasetConfig) -> Path:
     if not counts["train"]["prepared_images"] or not counts["validation"]["prepared_images"]:
         raise SourceIntegrityError(manifest, "explicit nonempty train and validation required")
     output.mkdir(parents=True, exist_ok=True)
-    def materialize(image: ExportImage) -> int:
+    def materialize(image: ExportImage | CatalogImage) -> int:
         source = listed_path(root, image.image)
         if hashlib.sha256(source.read_bytes()).hexdigest() != image.sha256:
             raise SourceIntegrityError(source, "source SHA256 differs from export")
@@ -129,7 +143,7 @@ def prepare_dataset(config: DatasetConfig) -> Path:
             "val": "images/validation", "names": list(ITEM_NAMES)}
     # JSON is a YAML subset; avoids custom quoting of Windows paths and category names.
     (output / "data.yaml").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    metadata = {"export_sha256": hashlib.sha256(raw).hexdigest(),
+    metadata = {"export_sha256": digest,
                 "canonical_manifest_sha256": exported.manifest_sha256,
                 "scope": exported.scope, "reference_status": exported.reference_status,
                 "seed": exported.seed, "names": list(ITEM_NAMES), "splits": counts,

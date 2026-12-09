@@ -22,7 +22,10 @@ class Schema(StrEnum):
 
 def load_classifier(artifact: Path, policy: DinoPolicy | None = None) -> Classifier:
     """Dispatch by metadata schema; missing or unsupported artifacts fail closed."""
-    schema = json.loads((artifact / "metadata.json").read_bytes()).get("schema_version")
+    metadata = json.loads((artifact / "metadata.json").read_bytes())
+    if not isinstance(metadata, dict):
+        raise PatternError("Classifier metadata must be an object")
+    schema = metadata.get("schema_version")
     try:
         version = Schema(str(schema))
     except ValueError as error:
@@ -33,8 +36,10 @@ def load_classifier(artifact: Path, policy: DinoPolicy | None = None) -> Classif
 
             return load_resnet(artifact)
         case Schema.DINOV2:
-            from garment_app.dinov2_runtime import load_classifier as load_dinov2
+            from garment_app.dinov2_runtime import load_catalog_classifier, load_classifier as load_dinov2
 
+            if "scope" in metadata or "kind" in metadata:
+                return load_catalog_classifier(artifact, policy)
             return load_dinov2(artifact, policy)
         case unreachable:
             assert_never(unreachable)
