@@ -1,11 +1,14 @@
-from collections.abc import Callable, Iterable, Iterator
+import logging
+import re
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from time import monotonic
-from typing import Final, Literal
+from typing import Final, Literal, LiteralString
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
+from psycopg.rows import RowMaker
 
 from garment_app.catalog_review_export import require_publishable
 from garment_app.catalog_review_retention import Operation, Plan, retention_plan
@@ -15,6 +18,7 @@ from garment_app.catalog_review_types import TOKEN, ReviewError
 type Role = Literal["catalog_review_app", "catalog_review_operator"]
 _LOCK: Final = 714936843089941527
 _DSN_KEYS: Final = frozenset({"host", "port", "dbname", "user", "password", "passfile", "sslrootcert"})
+_LOGGER: Final = logging.getLogger(__name__)
 
 
 class PostgresReviewError(ReviewError):
@@ -33,9 +37,13 @@ class _Row:
         return iter(self.values)
 
 
-def _row(cursor: psycopg.Cursor[_Row]) -> Callable[[tuple[Value, ...]], _Row]:
+def _row(cursor: psycopg.Cursor[_Row]) -> RowMaker[_Row]:
     names = tuple(col.name for col in cursor.description or ())
-    return lambda values: _Row(names, values)
+
+    def make_row(values: Sequence[Value]) -> _Row:
+        return _Row(names, tuple(values))
+
+    return make_row
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,11 +55,11 @@ class _Transaction:
         if monotonic() >= self.deadline:
             raise PostgresReviewError("Catalog review transaction expired")
 
-    def execute(self, sql: str, parameters: Parameters = (), /) -> psycopg.Cursor[_Row]:
+    def execute(self, sql: LiteralString, parameters: Parameters = (), /) -> psycopg.Cursor[_Row]:
         self.check_deadline()
         return self.db.execute(sql.replace("?", "%s"), parameters)
 
-    def executemany(self, sql: str, parameters: Iterable[Parameters], /) -> None:
+    def executemany(self, sql: LiteralString, parameters: Iterable[Parameters], /) -> None:
         self.check_deadline()
         with self.db.cursor() as cursor:
             cursor.executemany(sql.replace("?", "%s"), parameters)
@@ -66,24 +74,29 @@ class PostgresStore:
         except psycopg.Error:
             raise PostgresReviewError("Invalid catalog review connection settings") from None
         host = settings.get("host", "")
+        port = settings.get("port", "")
         if (settings.keys() - _DSN_KEYS or not {"host", "dbname", "user"} <= settings.keys()
-                or not host or "," in host or "/" in host or "," in settings.get("port", "")
+                or not isinstance(host, str) or not host or "," in host or "/" in host
+                or not isinstance(port, str) or "," in port
                 or not settings["dbname"] or not settings["user"]
                 or (local_test and host not in {"127.0.0.1", "::1"})
                 or role not in {"catalog_review_app", "catalog_review_operator"}):
             raise PostgresReviewError("Invalid catalog review connection settings")
-        self._settings = settings
+        self._dsn = dsn
+        self._host = host
         self._role: Role = role
         self._local_test = local_test
 
     @contextmanager
     def _transaction(self, *, write: bool) -> Iterator[tuple[_Transaction, str]]:
+        stage = "connection"
         try:
-            with psycopg.connect(
-                **self._settings, connect_timeout=5, gssencmode="disable", options="", prepare_threshold=None,
-                hostaddr=self._settings["host"] if self._local_test else "",
+            with psycopg.Connection[_Row].connect(
+                self._dsn, connect_timeout=5, gssencmode="disable", options="", prepare_threshold=None,
+                hostaddr=self._host if self._local_test else "",
                 sslmode="disable" if self._local_test else "verify-full", row_factory=_row,
             ) as db:
+                stage = "transaction_init"
                 if write:
                     db.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED READ WRITE")
                 else:
@@ -103,11 +116,17 @@ class PostgresStore:
                 tx = _Transaction(db, monotonic() + 30)
                 if write:
                     db.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK,))
+                stage = "query"
                 yield tx, cell(state, 0, str)
                 tx.check_deadline()
-        except psycopg.errors.SequenceGeneratorLimitExceeded:
-            raise PostgresReviewError("Catalog review storage capacity reached") from None
-        except psycopg.Error:
+        except psycopg.Error as error:
+            sqlstate = error.sqlstate
+            _LOGGER.error(
+                "Catalog review PostgreSQL failure: stage=%s exception=%s sqlstate=%s",
+                stage, type(error).__name__, sqlstate if sqlstate and re.fullmatch(r"[0-9A-Z]{5}", sqlstate) else "unavailable",
+            )
+            if isinstance(error, psycopg.errors.SequenceGeneratorLimitExceeded):
+                raise PostgresReviewError("Catalog review storage capacity reached") from None
             raise PostgresReviewError("Catalog review database operation failed") from None
 
     @contextmanager

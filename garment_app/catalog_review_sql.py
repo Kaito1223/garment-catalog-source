@@ -1,6 +1,6 @@
 from collections.abc import Iterable, Iterator
 from contextlib import AbstractContextManager
-from typing import Protocol
+from typing import LiteralString, Protocol
 
 from garment_app.catalog_review_types import ReviewError
 
@@ -19,8 +19,8 @@ class Result(Protocol):
 
 
 class Transaction(Protocol):
-    def execute(self, sql: str, parameters: Parameters = (), /) -> Result: ...
-    def executemany(self, sql: str, parameters: Iterable[Parameters], /) -> Result | None: ...
+    def execute(self, sql: LiteralString, parameters: Parameters = (), /) -> Result: ...
+    def executemany(self, sql: LiteralString, parameters: Iterable[Parameters], /) -> Result | None: ...
 
 
 class ReviewStore(Protocol):
