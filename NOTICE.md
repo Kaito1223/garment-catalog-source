@@ -1,6 +1,6 @@
 # Licenses and upstream attribution
 
-Version 1.3.0 uses GNU Affero General Public License version 3
+Version 1.4.0 uses GNU Affero General Public License version 3
 for the application and Ultralytics-derived detector integration. The full
 license is in `LICENSE`, copied verbatim from the installed
 `ultralytics-8.4.211.dist-info/licenses/LICENSE`. The installed distribution
@@ -35,7 +35,7 @@ this AGPL release. No Meta endorsement is implied.
 Reference: Oquab et al., "DINOv2: Learning Robust Visual Features without
 Supervision" (2023), https://arxiv.org/abs/2304.07193.
 
-Runtime packages are installed separately using the unchanged requirements;
+Runtime packages are installed separately using the bundle's requirements;
 their distributions and their own notices are not vendored in this bundle.
 This notice records the included model lineage and license texts. It does not
 certify complete Corresponding Source or authorize other publication or deployment.
