@@ -21,13 +21,15 @@ from time import monotonic
 from typing import Final, Literal
 from uuid import uuid4
 
-from PIL import Image, UnidentifiedImageError
-from PIL.Image import open as native_image_open
+from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from garment_app.catalog_image import open_catalog_image
 
 Category = Literal["backpack", "balaclava", "chest rig", "cover", "hat", "helmet",
                    "jacket", "other_military_item", "pouch", "shirt", "trousers", "vest", "unknown"]
 Camo = Literal["berezka", "ttsko", "vsr93", "vsr98", "emr", "unspecified"]
+RuntimePattern = Camo | Literal["plain_clothing"]
 
 STATIC: Final = {"/": "index.html", "/index.html": "index.html",
                  "/app.js": "app.js", "/styles.css": "styles.css",
@@ -40,7 +42,7 @@ class Frozen(BaseModel):
 
 class Detection(Frozen):
     item: Category
-    pattern: Camo | None
+    pattern: RuntimePattern | None
     box: tuple[float, float, float, float]
     explanation: str = Field(max_length=2000)
 
@@ -107,8 +109,7 @@ class LocalServer(HTTPServer):
             raise APIError(503, "Local model unavailable; inject predictor from garment_app.predict")
         config = self.config
         try:
-            # Retain Pillow's decoder before Ultralytics patches Image.open.
-            with native_image_open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as source:
+            with open_catalog_image(raw) as source:
                 width, height = source.size
                 if (max(width, height) > config.max_dimension
                         or width * height > config.max_pixels):
@@ -117,7 +118,7 @@ class LocalServer(HTTPServer):
                     raise APIError(400, "Only still images are accepted")
                 with source.convert("RGB") as rgb:
                     pixels = rgb.tobytes()
-        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as error:
+        except (OSError, EOFError, ValueError, Image.DecompressionBombError) as error:
             raise APIError(400, "Invalid image") from error
         if len(pixels) > config.max_pending_bytes:
             raise APIError(413, "Image exceeds pending memory budget")
