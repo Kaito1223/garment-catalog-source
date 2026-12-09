@@ -16,13 +16,14 @@ python -m streamlit run garment_app/streamlit_app.py --server.address 127.0.0.1
 ```
 
 The default model paths contain the sanitized serving detector and the
-unchanged DINOv2 classifier. The [training](training/) material records the
+intact, sealed six-label DINOv2 classifier, including Plain clothing. The [training](training/) material records the
 retained generation sources, settings, and upstream initializers. Original
 dataset files, historical audit records, and intermediate checkpoints are
 not distributed. Exact training replay was not verified. See the
 [input contract](source-release-inputs.md) for details.
 
-The app's source offer points to the versioned `v1.2.0` archive. Set **Minimum
+The app's [source offer](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.3.0.zip)
+points to the versioned `v1.3.0` archive. Set **Minimum
 pattern score** before selecting **Analyze photo**. Higher values allow more
 results to show **Unsure**; this does not prove a pattern is outside the database.
 
