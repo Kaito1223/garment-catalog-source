@@ -16,9 +16,15 @@ from PIL import Image
 from garment_app.streamlit_preview import (
     Artifacts, Inspection, SharedPredictor, annotated_preview, decode_upload_with_size, native_crop,
 )
-from garment_app.web import APIError
+from garment_app.web import APIError, RuntimePattern
 
 UNSURE_PATTERN = "Unsure"
+
+
+def pattern_display(pattern: RuntimePattern | None) -> str:
+    if pattern is None:
+        return UNSURE_PATTERN
+    return "Plain clothing" if pattern == "plain_clothing" else pattern
 
 
 @st.cache_resource(max_entries=1, show_spinner=False)
@@ -37,8 +43,7 @@ def clear_inspection() -> None:
 
 def show_inspection(result: Inspection) -> None:
     """Render selection from session pixels; this path never invokes a model."""
-    st.divider()
-    st.subheader("Inspect garments")
+    st.header("Inspect garments")
     original_size = result.source_size
     resized = original_size is not None and original_size != result.size
     if original_size is not None and resized:
@@ -50,68 +55,80 @@ def show_inspection(result: Inspection) -> None:
     if not result.detections:
         st.info("No garments detected. Try a clearer product photo. No whole-image classification was performed.")
         with Image.frombytes("RGB", result.size, result.pixels) as image:
-            st.image(image, caption="Processed product photo; no detections." if resized else "Native product photo; no detections.", width="stretch")
+            st.image(
+                image, caption="Processed product photo; no detections." if resized else "Native product photo; no detections.",
+                alt="Uploaded product photo without any detected garments", width="content",
+            )
         return
 
-    st.caption("Select one table row to inspect its crop. Box numbers match the full photo. Selection does not run the models again.")
-    # Reserve the image region above the table; its contents use this run's selection.
-    images = st.container()
-    event = st.dataframe(
-        [{"Box": number, "Item": detection.item,
-          "Pattern": detection.pattern if detection.pattern is not None else UNSURE_PATTERN,
-          "Processed XYXY (pixels)" if resized else "Native XYXY (pixels)": ", ".join(f"{v:.1f}" for v in detection.box)}
-         for number, detection in enumerate(result.detections, 1)],
-        key="detection_table", on_select="rerun", selection_mode="single-row",
-        hide_index=True, width="stretch",
-    )
-    rows = event.selection.rows
-    selected = rows[0] if rows else 0
-    detection = result.detections[selected]
-    with images:
-        context, detail = st.columns([1, 1], gap="large")
-        with Image.frombytes("RGB", result.size, result.pixels) as image:
-            with context:
-                st.markdown("### Full photo")
-                with annotated_preview(image, result.detections) as preview:
-                    st.image(preview, caption=f"{image.width} × {image.height} {'processed' if resized else 'native'} pixels · {len(result.detections)} detections", width="stretch")
-            with detail:
-                st.markdown(f"### Box {selected + 1} · {detection.item}")
-                st.write(f"Pattern: **{detection.pattern if detection.pattern is not None else UNSURE_PATTERN}**")
-                with native_crop(image, detection) as crop:
-                    st.image(crop, caption=f"{'Processed-photo' if resized else 'Native'} crop · {crop.width} × {crop.height} pixels · no overlay", width="stretch")
-    st.caption("Provisional labels, not human-verified results. Garments may be missed and patterns may be wrong. Scores are not calibrated probabilities. DINOv2 chooses one of five patterns by default; the minimum pattern score or an optional operator policy can return Unsure for low evidence. Unsure does not mean non-camouflage and is not proof that a pattern is outside the database. Verified crop explanations are unavailable.")
+    st.caption("Provisional labels, not human-verified results. Garments may be missed and patterns may be wrong.")
+    coordinate_label = "Processed XYXY (pixels)" if resized else "Native XYXY (pixels)"
+    coordinates = [", ".join(f"{v:.1f}" for v in detection.box) for detection in result.detections]
+    context, detail = st.columns([1, 1], gap="medium")
+    with Image.frombytes("RGB", result.size, result.pixels) as image:
+        with context:
+            st.subheader("Full photo")
+            with annotated_preview(image, result.detections) as preview:
+                st.image(
+                    preview, caption=f"{image.width} × {image.height} {'processed' if resized else 'native'} pixels · {len(result.detections)} detections",
+                    alt="Product photo with numbered garment boxes matching the detection rows", width="content",
+                )
+        with detail:
+            st.subheader("Select a garment")
+            st.caption("Choose a row to see its crop. Box numbers match the full photo.")
+            event = st.dataframe(
+                [{"Box": number, "Item": detection.item,
+                  "Pattern": pattern_display(detection.pattern), coordinate_label: xyxy}
+                 for number, (detection, xyxy) in enumerate(zip(result.detections, coordinates, strict=True), 1)],
+                key="detection_table", on_select="rerun", selection_mode="single-row",
+                hide_index=True, width="stretch", alt="Detected garments by box number, with predicted labels and image coordinates",
+            )
+            rows = event.selection.rows
+            selected = rows[0] if rows else 0
+            detection = result.detections[selected]
+            st.subheader(f"Box {selected + 1} · {detection.item}")
+            st.write(f"Pattern: **{pattern_display(detection.pattern)}**")
+            st.caption(f"{coordinate_label}: {coordinates[selected]}")
+            with native_crop(image, detection) as crop:
+                st.image(
+                    crop, caption=f"{'Processed-photo' if resized else 'Native'} crop · {crop.width} × {crop.height} pixels · no overlay",
+                    alt=f"Unmarked crop of box {selected + 1}: {detection.item}", width="content",
+                )
 
 
 def main() -> None:
     st.set_page_config(page_title="Garment inspection", layout="wide")
     st.title("Garment inspection")
-    st.write("Inspect garment and pattern predictions in a catalog product photo.")
-    st.markdown("[Download the corresponding source (AGPL-3.0)](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.2.0.zip)")
-    upload = st.file_uploader(
-        "Product photo", type=["jpg", "jpeg", "png", "webp"],
-        help="Maximum 8 MiB encoded, 24 million source pixels and 12,288 pixels per side. Still images only. Larger photos are proportionally resized for processing to at most 8 million pixels and 8192 pixels per side.",
-        key="product_photo", on_change=clear_inspection,
-    )
-    st.caption("Uploads: at most 8 MiB encoded, 24 million pixels and 12,288 pixels per side. Photos above 8 million pixels or 8192 pixels per side are proportionally resized for processing; smaller photos stay unchanged. Native image orientation is preserved; EXIF rotation is ignored.")
-    min_pattern_score = st.slider(
-        "Minimum pattern score", min_value=0, max_value=100, value=0, step=1,
-        key="min_pattern_score", on_change=clear_inspection,
-    )
-    st.caption("Scores are not calibrated probabilities. 0 adds no cutoff; higher values can return Unsure. Unsure does not mean non-camouflage and is not proof that a pattern is outside the database. Changing the cutoff clears results; select Analyze photo to run again.")
-    submitted = st.button("Analyze photo", type="primary", disabled=upload is None)
-    st.caption("Session memory only. No application disk storage, feedback collection, or cross-session image cache. Remove the upload when finished.")
+    st.write("Review provisional garment and pattern predictions for a clothing or textile product photo.")
+    st.markdown("[Download the corresponding source (AGPL-3.0)](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.3.0.zip)")
+    photo, settings = st.columns([1, 1], gap="medium")
+    with photo:
+        upload = st.file_uploader(
+            "Product photo", type=["jpg", "jpeg", "png", "webp"],
+            key="product_photo", on_change=clear_inspection,
+        )
+        st.caption("One still image: 8 MiB, 24 million pixels and 12,288 pixels per side maximum.")
+    with settings:
+        min_pattern_score = st.slider(
+            "Minimum pattern score", min_value=0, max_value=100, value=0, step=1,
+            key="min_pattern_score", on_change=clear_inspection,
+        )
+        st.caption("0 adds no cutoff. Changing the score clears results; analyze again to apply it.")
+        submitted = st.button("Analyze photo", type="primary", disabled=upload is None)
+    st.caption("Uploads stay in session memory only. Remove the photo when finished.")
     with st.expander("Scope and model limitations"):
-        st.write("Catalog clothing and textiles only; no operational person analysis or camouflage evasion. Provisional models may miss garments or mislabel patterns, pending independent semantic review. DINOv2 chooses one of five patterns by default. The minimum pattern score and an optional operator score and margin policy can return Unsure for low evidence. Unsure does not mean non-camouflage and is not proof that a pattern is outside the database. Scores are not calibrated probabilities. Verified crop explanations are unavailable.")
+        st.write("Catalog clothing and textiles only; no operational person analysis or camouflage evasion. The app does not write uploads to disk, collect feedback, or cache images across sessions.")
+        st.write("Photos above 8 million pixels or 8192 pixels per side are resized proportionally; smaller photos stay unchanged. Native orientation is preserved; EXIF rotation is ignored.")
+        st.write("The default DINOv2 model chooses among six labels, including Plain clothing. A score cutoff or optional operator policy can return Unsure: no accepted pattern label, not evidence that the pattern is outside the database or that the garment is non-camouflage. Scores are not calibrated probabilities, and cutoffs have not been validated for the six-label model. Verified crop explanations are unavailable.")
     if upload is None:
         clear_inspection()
-        st.info("Choose a product photo, then select Analyze photo to inspect its garments.")
         return
     if not submitted:
         result: Inspection | None = st.session_state.get("inspection")
         if result is not None:
             show_inspection(result)
         else:
-            st.info("Photo ready. Select Analyze photo to run the CPU models.")
+            st.caption("Photo ready. Select Analyze photo to run the CPU models.")
         return
     clear_inspection()
     try:

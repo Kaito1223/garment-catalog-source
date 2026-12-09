@@ -1,0 +1,20 @@
+{
+  "scope": "garment_product_catalog_stills",
+  "architecture": "dinov2-small-two-view-three-block-refit",
+  "initialization": "pinned official DINOv2-small, never existing fitted checkpoint; fresh 1536-to-6 head",
+  "official_revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+  "official_weights_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+  "official_config_sha256": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+  "seed": 42,
+  "epochs": 12,
+  "decision_epoch": 12,
+  "batch_size": 8,
+  "trainable": "official blocks 9/10/11, final norm and fresh classifier only",
+  "optimizer": "AdamW; encoder/norm 1e-5, head 3e-4; decay .05; epoch cosine multiplier 1 to .1; clip 1",
+  "regularization": "dropout .3; label smoothing .05; class/component-balanced train rows with mean weight 1",
+  "preprocessing": "native RGB; no EXIF transpose; whole then central60%; bicubic black pad to 224; RGB/255 and ImageNet normalization; whole CLS/patch mean then center CLS/patch mean",
+  "precision": "FP16 block9-input storage only, FP32 fitted path and native inference",
+  "fit_time_limit_seconds": 1600,
+  "evaluation": "after final fit only, validation only, same row IDs and views for both models, no abstention, no tuning, no fallback, no deployment",
+  "metric_conventions": "crop-level; confusion true rows and predicted columns; P=TP/(TP+FP), R=TP/(TP+FN), F1=2TP/(2TP+FP+FN), zero empty; higher better"
+}

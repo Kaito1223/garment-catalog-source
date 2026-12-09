@@ -1,0 +1,98 @@
+[
+  {
+    "epoch": 1,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 1.0966018207473298,
+    "max_preclip_norm": 500.71514892578125,
+    "lr_scale": 1.0
+  },
+  {
+    "epoch": 2,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.5316865404583003,
+    "max_preclip_norm": 437.3939208984375,
+    "lr_scale": 0.9817718381265239
+  },
+  {
+    "epoch": 3,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.41082400384626977,
+    "max_preclip_norm": 323.9165954589844,
+    "lr_scale": 0.9285640897740315
+  },
+  {
+    "epoch": 4,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.3450144545366503,
+    "max_preclip_norm": 341.3942565917969,
+    "lr_scale": 0.8446873302753783
+  },
+  {
+    "epoch": 5,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.30289346848244536,
+    "max_preclip_norm": 278.3816833496094,
+    "lr_scale": 0.736936755850849
+  },
+  {
+    "epoch": 6,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.28893141588323734,
+    "max_preclip_norm": 277.737060546875,
+    "lr_scale": 0.6140416772229783
+  },
+  {
+    "epoch": 7,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.26745070939602916,
+    "max_preclip_norm": 141.13873291015625,
+    "lr_scale": 0.4859583227770218
+  },
+  {
+    "epoch": 8,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.25938087353763517,
+    "max_preclip_norm": 105.65489959716797,
+    "lr_scale": 0.36306324414915114
+  },
+  {
+    "epoch": 9,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.2565981229792719,
+    "max_preclip_norm": 147.2442626953125,
+    "lr_scale": 0.25531266972462174
+  },
+  {
+    "epoch": 10,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.25299241257040467,
+    "max_preclip_norm": 147.77679443359375,
+    "lr_scale": 0.17143591022596852
+  },
+  {
+    "epoch": 11,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.25027629186029304,
+    "max_preclip_norm": 84.6283187866211,
+    "lr_scale": 0.11822816187347619
+  },
+  {
+    "epoch": 12,
+    "rows": 2917,
+    "coverage_once": true,
+    "mean_batch_loss": 0.25048926455313214,
+    "max_preclip_norm": 110.90235900878906,
+    "lr_scale": 0.1
+  }
+]

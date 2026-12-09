@@ -6,14 +6,14 @@ import math
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from typing import Final, Protocol
 
 from PIL import Image, ImageDraw
 
-from garment_app.web import APIError, Detection, WebConfig, native_image_open
+from garment_app.catalog_image import open_catalog_image
+from garment_app.web import APIError, Detection, WebConfig
 from garment_app.dinov2_policy import DinoPolicy
 from garment_app.predict import validate_min_pattern_score
 
@@ -40,9 +40,9 @@ class Artifacts:
         """Resolve operator paths against the bundle root, never the upload."""
         return cls(
             (ROOT / os.environ.get("GARMENT_DETECTOR_PATH", "camou_pipeline/artifacts/"
-             "garment_detector_detail_20261208/train_512_b8/fit/weights/best.pt")).resolve(),
+             "garment_detector_six_retrain_20261209/fit/weights/best.pt")).resolve(),
             (ROOT / os.environ.get("GARMENT_PATTERN_ARTIFACT", "camou_pipeline/artifacts/"
-              "garment_pattern_dinov2_web_20261208")).resolve(),
+              "garment_pattern_dinov2_catalog6_20261209/runs/all_train_v1")).resolve(),
             DinoPolicy.configured(),
         )
 
@@ -60,10 +60,8 @@ def decode_upload_with_size(raw: bytes) -> tuple[Image.Image, tuple[int, int]]:
     if not UPLOAD_DECODE_LOCK.acquire(blocking=False):
         raise APIError(503, "Another photo is being decoded. Retry when it finishes.")
     try:
-        # Keep Pillow's decoder: Ultralytics later patches Image.open globally.
-        with native_image_open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as source:
-            width, height = source.size
-            source_size = source.size
+        with open_catalog_image(raw) as source:
+            width, height = source_size = source.size
             if max(width, height) > MAX_SOURCE_DIMENSION or width * height > MAX_SOURCE_PIXELS:
                 raise APIError(413, "Image exceeds 24 million pixels or 12288 pixels per side.")
             if getattr(source, "n_frames", 1) != 1:
@@ -75,7 +73,7 @@ def decode_upload_with_size(raw: bytes) -> tuple[Image.Image, tuple[int, int]]:
                 source.thumbnail(target, Image.Resampling.LANCZOS)
             with source.convert("RGB") as rgb:
                 return Image.frombytes("RGB", source.size, rgb.tobytes()), source_size
-    except (OSError, ValueError, Image.DecompressionBombError) as error:
+    except (OSError, EOFError, ValueError, Image.DecompressionBombError) as error:
         raise APIError(400, "Cannot decode this image. Choose a valid JPEG, PNG or still WebP.") from error
     finally:
         UPLOAD_DECODE_LOCK.release()

@@ -1,0 +1,11 @@
+{
+  "candidate_model.py": "8603a9a7339754b1cad6a5e8099a6c51b8f67b7bad99a7351adbf909c684415d",
+  "catalog_export.py": "a16a24be696645d41b0cebe743c5f35a1776e62f94b5d1277147c23182ac804c",
+  "config.json": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+  "epochs.json": "0870885295cc75d635fac543023116cf7775c60a5cd1c1d999d8e11c6d26b143",
+  "model.pt": "63f94f7ae277a6140ece2d0720cd14fbdf498baaf5da431a11729e47cd88bbf0",
+  "protocol.json": "63b450bebf82bafc7b75fabf00929be93a71561635ab6e77e517e61e6e79a2f0",
+  "requirements.txt": "fc1733ab76dfcaa760c61b7160e9ff89d07701e8136229d91bf2292cdfe859d5",
+  "verification.json": "1c83b53cbd1ddb56394fdb4a42d1c69c8d116fd17127f988a15aab85077481f8",
+  "metadata.json": "38520fbee8db6a1a979dfae3a562856605b02b588377d273c4dd4990a79604ce"
+}
