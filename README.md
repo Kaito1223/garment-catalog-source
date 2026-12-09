@@ -1,4 +1,4 @@
-# Garment Catalog Preview v1.4.1
+# Garment Catalog Preview v1.4.2
 
 Private deployment of the university coursework demo. Use Streamlit Community
 Cloud with Python 3.12 and entry point `garment_app/streamlit_app.py`. Keep
@@ -10,7 +10,7 @@ off by default. In private hosted review, only signed-in review invitees can
 submit a selected native crop with consent, and only separately authorized
 moderators can access the review queue. Full uploads are not saved.
 
-The [v1.4.1 corresponding-source ZIP](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.4.1.zip)
+The [v1.4.2 corresponding-source ZIP](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.4.2.zip)
 is offered separately from the private app. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
 Serving defaults use the sanitized detector and intact sealed six-label DINOv2
@@ -20,7 +20,7 @@ Uploads up to 24 megapixels and 12,288 pixels per side are accepted within the 8
 
 ## Initial rollout: sign-in diagnostics only
 
-This is a local release candidate. **Do not deploy until the matching v1.4.1
+**Do not deploy until the matching v1.4.2
 corresponding source is publicly available at the URL above and verified without
 an account.** Keep the app and serving repository private, and leave the v1.3.0
 source tag and both serving checkpoints unchanged.
