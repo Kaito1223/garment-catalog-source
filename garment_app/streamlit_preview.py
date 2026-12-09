@@ -110,12 +110,17 @@ class Inspection:
     size: tuple[int, int]
     detections: tuple[Detection, ...]
     source_size: tuple[int, int] | None = None
+    raw_sha256: str | None = None
 
 
 def native_crop(image: Image.Image, detection: Detection) -> Image.Image:
     """Match the predictor's outward-rounded native crop, without overlay marks."""
+    return image.crop(native_box(detection))
+
+
+def native_box(detection: Detection) -> tuple[int, int, int, int]:
     x1, y1, x2, y2 = detection.box
-    return image.crop((math.floor(x1), math.floor(y1), math.ceil(x2), math.ceil(y2)))
+    return math.floor(x1), math.floor(y1), math.ceil(x2), math.ceil(y2)
 
 
 def annotated_preview(image: Image.Image, detections: Sequence[Detection]) -> Image.Image:

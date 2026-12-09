@@ -1,9 +1,11 @@
 """Run from bundle root: python -m streamlit run garment_app/streamlit_app.py."""
 
 import logging
+from hashlib import sha256
 from pathlib import Path
 from pickle import UnpicklingError
 import sys
+from typing import Final
 
 # Streamlit executes this file directly; the existing predictor uses package imports.
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,12 +15,19 @@ sys.path.insert(0, str(ROOT / "camou_pipeline" / "src"))
 import streamlit as st
 from PIL import Image
 
+from garment_app.streamlit_catalog_review import show_correction, show_moderation
+from garment_app.streamlit_review_access import ReviewAccess, configured_review
 from garment_app.streamlit_preview import (
     Artifacts, Inspection, SharedPredictor, annotated_preview, decode_upload_with_size, native_crop,
 )
+from garment_app.streamlit_sign_in_setup import show_sign_in_setup
 from garment_app.web import APIError, RuntimePattern
 
 UNSURE_PATTERN = "Unsure"
+SOURCE_OFFER: Final = (
+    "[Download the corresponding source (AGPL-3.0)]"
+    "(https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.4.0.zip)"
+)
 
 
 def pattern_display(pattern: RuntimePattern | None) -> str:
@@ -39,9 +48,10 @@ def clear_inspection() -> None:
     """Invalidate both the result and its selection when analysis inputs change."""
     st.session_state.pop("inspection", None)
     st.session_state.pop("detection_table", None)
+    st.session_state.pop("catalog_correction_target", None)
 
 
-def show_inspection(result: Inspection) -> None:
+def show_inspection(result: Inspection, review: ReviewAccess | None = None) -> None:
     """Render selection from session pixels; this path never invokes a model."""
     st.header("Inspect garments")
     original_size = result.source_size
@@ -94,13 +104,24 @@ def show_inspection(result: Inspection) -> None:
                     crop, caption=f"{'Processed-photo' if resized else 'Native'} crop · {crop.width} × {crop.height} pixels · no overlay",
                     alt=f"Unmarked crop of box {selected + 1}: {detection.item}", width="content",
                 )
+            if review is not None:
+                show_correction(review, result, selected)
 
 
 def main() -> None:
     st.set_page_config(page_title="Garment inspection", layout="wide")
+    if show_sign_in_setup(SOURCE_OFFER):
+        return
+    review = configured_review()
+    if review is not None:
+        view = st.sidebar.radio("Catalog tools", ("Inspection", "Moderation"), key="catalog_view")
+        if view == "Moderation":
+            st.markdown(SOURCE_OFFER)
+            show_moderation(review)
+            return
     st.title("Garment inspection")
     st.write("Review provisional garment and pattern predictions for a clothing or textile product photo.")
-    st.markdown("[Download the corresponding source (AGPL-3.0)](https://github.com/Kaito1223/garment-catalog-source/archive/refs/tags/v1.3.0.zip)")
+    st.markdown(SOURCE_OFFER)
     photo, settings = st.columns([1, 1], gap="medium")
     with photo:
         upload = st.file_uploader(
@@ -115,9 +136,15 @@ def main() -> None:
         )
         st.caption("0 adds no cutoff. Changing the score clears results; analyze again to apply it.")
         submitted = st.button("Analyze photo", type="primary", disabled=upload is None)
-    st.caption("Uploads stay in session memory only. Remove the photo when finished.")
+    if review is None:
+        st.caption("Uploads stay in session memory only. Remove the photo when finished.")
+    else:
+        st.caption("Full uploads stay in session memory. A selected crop is stored only if you submit it with consent.")
     with st.expander("Scope and model limitations"):
-        st.write("Catalog clothing and textiles only; no operational person analysis or camouflage evasion. The app does not write uploads to disk, collect feedback, or cache images across sessions.")
+        if review is None:
+            st.write("Catalog clothing and textiles only; no operational person analysis or camouflage evasion. The app does not write uploads to disk, collect feedback, or cache images across sessions.")
+        else:
+            st.write("Catalog clothing and textiles only; no operational person analysis or camouflage evasion. The app does not save full uploads or cache them across sessions.")
         st.write("Photos above 8 million pixels or 8192 pixels per side are resized proportionally; smaller photos stay unchanged. Native orientation is preserved; EXIF rotation is ignored.")
         st.write("The default DINOv2 model chooses among six labels, including Plain clothing. A score cutoff or optional operator policy can return Unsure: no accepted pattern label, not evidence that the pattern is outside the database or that the garment is non-camouflage. Scores are not calibrated probabilities, and cutoffs have not been validated for the six-label model. Verified crop explanations are unavailable.")
     if upload is None:
@@ -126,13 +153,14 @@ def main() -> None:
     if not submitted:
         result: Inspection | None = st.session_state.get("inspection")
         if result is not None:
-            show_inspection(result)
+            show_inspection(result, review)
         else:
             st.caption("Photo ready. Select Analyze photo to run the CPU models.")
         return
     clear_inspection()
     try:
-        decoded, original_size = decode_upload_with_size(upload.getvalue())
+        raw = upload.getvalue()
+        decoded, original_size = decode_upload_with_size(raw)
         with decoded as image:
             try:
                 with st.spinner("Loading CPU models..."):
@@ -150,9 +178,10 @@ def main() -> None:
                         detections = predictor(model_input)
             # Validate model geometry before committing any session result.
             with annotated_preview(image, detections) as preview:
-                result = Inspection(image.tobytes(), image.size, detections, source_size=original_size)
+                result = Inspection(image.tobytes(), image.size, detections, source_size=original_size,
+                                    raw_sha256=sha256(raw).hexdigest() if review is not None else None)
             st.session_state.inspection = result
-            show_inspection(result)
+            show_inspection(result, review)
     except APIError as error:
         st.error(error.message)
     except (OSError, ValueError, RuntimeError, EOFError):
