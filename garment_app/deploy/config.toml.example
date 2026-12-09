@@ -1,0 +1,12 @@
+[server]
+maxUploadSize = 8
+headless = true
+enableXsrfProtection = true
+enableCORS = true
+enableStaticServing = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
