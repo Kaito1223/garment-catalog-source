@@ -39,6 +39,21 @@ control, command-line args, or a browser. Supply explicit `host`, `dbname` and
 session endpoint, with network access restricted to the server. `local_test=True`
 disables TLS only for numeric loopback in a disposable local environment.
 
+For the private Supabase-backed preview, v1.4.2 ships the public
+[Supabase Root 2021 CA](deploy/supabase-prod-ca-2021.crt), downloaded from the
+[Supabase Database Settings certificate link](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt).
+The SHA-256 of the PEM file is
+`700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7`.
+In the hosted server-only DSN, use this absolute path rather than OS trust:
+
+```text
+sslrootcert=/mount/src/garment-catalog-preview/garment_app/deploy/supabase-prod-ca-2021.crt
+```
+
+Keep `verify-full` and keep feedback disabled pending hosted verification. A
+successful local certificate and hostname check does not establish the cause of
+the v1.4.1 hosted connection failure.
+
 ## Python seams
 
 - `CatalogReview(PostgresStore(dsn), catalog_ids)` uses the same server-side
