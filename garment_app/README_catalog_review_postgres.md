@@ -70,6 +70,14 @@ at 15 seconds; idle transactions at 20 seconds; application transaction work
 has a 30-second budget checked at SQL boundaries and before commit. Trusted
 export verifier callbacks must be bounded and must not reenter the store.
 
+The server's `Catalog review PostgreSQL failure` event reports the failure stage
+(`connection`, `transaction_init`, or `query`, which includes transaction
+completion), the driver exception class, and a five-character SQLSTATE or
+`unavailable`. Reviewers still see the existing redacted message. A connection
+failure without SQLSTATE does not establish a TLS or login failure. Share only
+these diagnostic fields, not raw driver messages, connection settings, identity
+claims, or review data.
+
 Native PNG size is capped at 8 MiB per suggestion. Identity sequences reserve
 at most 1,024 sources, cases and suggestions each, 4,096 raw aliases, 16,384
 events and 256 export versions. Rollbacks can consume slots. Exhaustion fails
